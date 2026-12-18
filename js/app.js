@@ -235,7 +235,7 @@ const store = {
   async sendFeedback(message){
     if(S.demo || !sb) return;
     await must(sb.from("feedback").insert({ id:uid(), user_id:ME.id, email:ME.email, full_name:ME.full_name||"",
-      message, app_version:"v9", user_agent:(navigator.userAgent||"").slice(0,300), path:location.pathname, created_ms:Date.now() }));
+      message, app_version:"v10", user_agent:(navigator.userAgent||"").slice(0,300), path:location.pathname, created_ms:Date.now() }));
   }
 };
 function downloadFile(name, data, type){
@@ -572,6 +572,11 @@ SHEETS.forEach(k=>enableSwipe($(k)));
 $("scrim").addEventListener("click",closeSheets);
 $$("[data-close]").forEach(b=>b.addEventListener("click",closeSheets));
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("scrim").hidden) closeSheets(); });
+// When a field in a sheet gets focus (keyboard opens on phones), slide it into view above the keyboard.
+document.addEventListener("focusin",e=>{
+  const field=e.target.closest(".sheet-b input,.sheet-b textarea,.sheet-b select"); if(!field) return;
+  setTimeout(()=>{ try{ field.scrollIntoView({block:"center",behavior:"smooth"}); }catch(_){} },300);
+});
 
 /* ---------- entry form ---------- */
 let lastEx="";
@@ -1041,7 +1046,7 @@ function personDetail(pid){
     return `<tr class="tx" data-entry="${esc(e.id)}" tabindex="0"><td class="date">${esc(dshort(e.date))}</td><td>${esc(t("d_"+e.dir))}</td>
       <td>${e.account?bdi(acctName(e.account)):`<span class="hint">${esc(t("noCashShort"))}</span>`}</td><td class="rem">${bdi(e.note||"")}</td>
       <td class="n dr">${d>1e-9?nnum(d,c):""}</td><td class="n cr">${d<-1e-9?nnum(-d,c):""}</td><td class="n bal ${v<-1e-9?"neg":v>1e-9?"pos":""}">${nnum(v,c)}</td></tr>`;
-  }).reverse().join("");
+  }).join("");
   const owesMe=Object.entries(pb).find(([c,v])=>v>1e-9), iOwe=Object.entries(pb).find(([c,v])=>v<-1e-9);
   return `<div class="card">
     <div class="lh"><button class="btn small" type="button" data-backppl>${t("backPeople")}</button></div>
@@ -1361,7 +1366,7 @@ function openReport(){
   if(!ME && !S.demo) return;
   closeSheets();
   $("reportText").value=""; $("reportErr").hidden=true;
-  $("reportMeta").textContent=`Ledger v9 · ${ME?ME.email:"demo"}`;
+  $("reportMeta").textContent=`Ledger v10 · ${ME?ME.email:"demo"}`;
   if(!reduceMotion()){ document.body.classList.add("fx-shake-flash"); setTimeout(()=>document.body.classList.remove("fx-shake-flash"),500); }
   setTimeout(()=>{ openSheet("reportSheet"); setTimeout(()=>$("reportText").focus(),80); },70);
 }

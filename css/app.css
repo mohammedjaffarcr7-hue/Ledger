@@ -878,3 +878,7 @@ table.gl tr.edge td,.lsum{background:var(--soft)}
 @media (max-width:720px){ .sheet.wide-soa{max-height:94%} }
 .soa-actions .btn:not(.primary){background:var(--soft)} .soa-actions .btn:not(.primary):hover{background:var(--soft2)}
 .soa-actions #soaPdf{grid-column:1/-1}
+
+/* Debt (person) ledger: keep the Debit/Credit/Balance numbers level with the note, even when a note wraps */
+#pplOut table.gl td{vertical-align:middle}
+#pplOut table.gl td.rem{color:var(--muted);line-height:1.35}
