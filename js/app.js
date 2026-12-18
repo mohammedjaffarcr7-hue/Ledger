@@ -235,7 +235,7 @@ const store = {
   async sendFeedback(message){
     if(S.demo || !sb) return;
     await must(sb.from("feedback").insert({ id:uid(), user_id:ME.id, email:ME.email, full_name:ME.full_name||"",
-      message, app_version:"v13", user_agent:(navigator.userAgent||"").slice(0,300), path:location.pathname, created_ms:Date.now() }));
+      message, app_version:"v14", user_agent:(navigator.userAgent||"").slice(0,300), path:location.pathname, created_ms:Date.now() }));
   }
 };
 function downloadFile(name, data, type){
@@ -1396,7 +1396,7 @@ function openReport(){
   if(!ME && !S.demo) return;
   closeSheets();
   $("reportText").value=""; $("reportErr").hidden=true;
-  $("reportMeta").textContent=`Ledger v13 · ${ME?ME.email:"demo"}`;
+  $("reportMeta").textContent=`Ledger v14 · ${ME?ME.email:"demo"}`;
   if(!reduceMotion()){ document.body.classList.add("fx-shake-flash"); setTimeout(()=>document.body.classList.remove("fx-shake-flash"),500); }
   setTimeout(()=>{ openSheet("reportSheet"); setTimeout(()=>$("reportText").focus(),80); },70);
 }
