@@ -235,7 +235,7 @@ const store = {
   async sendFeedback(message){
     if(S.demo || !sb) return;
     await must(sb.from("feedback").insert({ id:uid(), user_id:ME.id, email:ME.email, full_name:ME.full_name||"",
-      message, app_version:"v10", user_agent:(navigator.userAgent||"").slice(0,300), path:location.pathname, created_ms:Date.now() }));
+      message, app_version:"v11", user_agent:(navigator.userAgent||"").slice(0,300), path:location.pathname, created_ms:Date.now() }));
   }
 };
 function downloadFile(name, data, type){
@@ -1346,6 +1346,7 @@ function openMe(){
   $("meFull").value=ME.full_name||""; $("meAdmin").hidden=ME.role!=="admin";
   try{ $("meHide").checked=localStorage.getItem("ledger.hide")==="1"; }catch(e){}
   $("meShake").checked=FX.isShaking();
+  renderThemePicker();
   openSheet("meSheet");
 }
 $("meBtn").addEventListener("click",openMe);
@@ -1355,6 +1356,35 @@ $("meSave").addEventListener("click",async ()=>{
   catch(e){ toast(saveError(e)); }
 });
 $("meOut").addEventListener("click",async ()=>{ closeSheets(); if(sb) await sb.auth.signOut(); else location.reload(); });
+
+/* ---------- theme (light / dark / auto) + accent ---------- */
+const ACCENTS=[["Ledger green","#1D6149"],["Ocean","#2563EB"],["Teal","#0E8C86"],["Violet","#6D45D6"],["Amber","#C77A14"],["Rose","#C73E6B"],["Graphite","#475569"]];
+function themeMode(){ try{ return localStorage.getItem("ledger.theme")||"system"; }catch(e){ return "system"; } }
+function themeAccent(){ try{ return localStorage.getItem("ledger.accent")||""; }catch(e){ return ""; } }
+function applyTheme(){
+  const mode=themeMode();
+  const dark = mode==="dark" || (mode==="system" && matchMedia("(prefers-color-scheme:dark)").matches);
+  document.documentElement.dataset.theme = dark?"dark":"light";
+  const acc=themeAccent(), r=document.documentElement.style;
+  if(acc){ r.setProperty("--accent",acc); r.setProperty("--accent-hi",acc); } else { r.removeProperty("--accent"); r.removeProperty("--accent-hi"); }
+  try{ const bg=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); const m=document.querySelector('meta[name="theme-color"]'); if(m&&bg) m.setAttribute("content",bg); }catch(e){}
+}
+function renderThemePicker(){
+  const mode=themeMode(), acc=(themeAccent()||"#1D6149").toLowerCase();
+  $$("#themeModes button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.themeMode===mode));
+  const box=$("accents");
+  if(box && !box.dataset.built){ box.dataset.built="1";
+    box.innerHTML=ACCENTS.map(([n,c])=>`<button type="button" data-accent="${c}" style="--sw:${c}" title="${esc(n)}" aria-label="${esc(n)}"></button>`).join(""); }
+  $$("#accents button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.accent.toLowerCase()===acc));
+}
+$("themeModes").addEventListener("click",e=>{ const b=e.target.closest("[data-theme-mode]"); if(!b) return;
+  try{ localStorage.setItem("ledger.theme",b.dataset.themeMode); }catch(_){}
+  applyTheme(); renderThemePicker(); try{ navigator.vibrate?.(8); }catch(e){} });
+$("accents").addEventListener("click",e=>{ const b=e.target.closest("[data-accent]"); if(!b) return;
+  try{ if(b.dataset.accent==="#1D6149") localStorage.removeItem("ledger.accent"); else localStorage.setItem("ledger.accent",b.dataset.accent); }catch(_){}
+  applyTheme(); renderThemePicker(); try{ navigator.vibrate?.(8); }catch(e){} });
+try{ matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{ if(themeMode()==="system") applyTheme(); }); }catch(e){}
+applyTheme();
 
 /* ---------- hide amounts · shake-to-report · report sheet ---------- */
 try{ if(localStorage.getItem("ledger.hide")==="1") document.body.classList.add("amounts-hidden"); }catch(e){}
@@ -1366,7 +1396,7 @@ function openReport(){
   if(!ME && !S.demo) return;
   closeSheets();
   $("reportText").value=""; $("reportErr").hidden=true;
-  $("reportMeta").textContent=`Ledger v10 · ${ME?ME.email:"demo"}`;
+  $("reportMeta").textContent=`Ledger v11 · ${ME?ME.email:"demo"}`;
   if(!reduceMotion()){ document.body.classList.add("fx-shake-flash"); setTimeout(()=>document.body.classList.remove("fx-shake-flash"),500); }
   setTimeout(()=>{ openSheet("reportSheet"); setTimeout(()=>$("reportText").focus(),80); },70);
 }

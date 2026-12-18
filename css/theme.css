@@ -1,0 +1,64 @@
+/* ============================================================
+   theme.css — dark theme + user accent. Loaded last so it wins.
+   Mode is set on <html data-theme="light|dark"> (see the inline
+   head script and app.js). Accent is an inline --accent on <html>.
+   ============================================================ */
+
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0D1310; --surface:#161F1A; --soft:#1E2822; --soft2:#27322B; --pressed:#313D35; --hover:#1A241E;
+  --ink:#EDEFE9; --ink2:#CBD0C8; --muted:#8E968C; --line:#28322B; --line2:#1C251F;
+  --accent:#2F8D64; --accent-hi:#39A777; --accent-ink:#04120B; --accent-soft:#163026;
+  --in:#45C487; --out:#EF7257; --warn:#DBA04C; --cream:#F6F0DF;
+}
+
+/* cards need a hairline in the dark so they separate from the canvas */
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] #v-overview .card,
+:root[data-theme="dark"] .acc-card,
+:root[data-theme="dark"] .rtile,
+:root[data-theme="dark"] .banner,
+:root[data-theme="dark"] .auth-card{box-shadow:inset 0 0 0 1px var(--line)!important}
+
+/* spots that hardcoded a light colour, or reused --ink as a chip background */
+:root[data-theme="dark"] .f input:focus,
+:root[data-theme="dark"] .f select:focus,
+:root[data-theme="dark"] .fl select:focus,
+:root[data-theme="dark"] .fl input:focus,
+:root[data-theme="dark"] .cat-in:focus,
+:root[data-theme="dark"] .composer textarea:focus,
+:root[data-theme="dark"] .f input:focus-visible,
+:root[data-theme="dark"] .f select:focus-visible{background:var(--surface)!important}
+
+:root[data-theme="dark"] .tab[aria-current="page"]{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .me-av{background:var(--accent)!important}
+:root[data-theme="dark"] .seg button[aria-pressed="true"],
+:root[data-theme="dark"] .modes button[aria-pressed="true"]{background:var(--accent)}
+:root[data-theme="dark"] .fx-glide{background:var(--accent)}
+:root[data-theme="dark"] .ct-new.on{background:var(--accent)}
+:root[data-theme="dark"] .btn.danger{background:#3A1E1A;color:#F2A594}
+:root[data-theme="dark"] .txi-income{background:#13301F}
+:root[data-theme="dark"] .ct .ct-i{background:color-mix(in srgb,var(--c,#8E968C) 26%,var(--surface))}
+:root[data-theme="dark"] .txi-cat{background:color-mix(in srgb,var(--c) 26%,var(--surface))}
+:root[data-theme="dark"] .wadd{border-color:#3A463E}
+:root[data-theme="dark"] input[type="date"]{color-scheme:dark}
+:root[data-theme="dark"] .fl select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23EDEFE9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+
+@media (max-width:720px){
+  :root[data-theme="dark"] .tabs{background:rgba(13,19,16,.92);border-top-color:var(--line)}
+}
+
+/* amounts-hidden blur reads fine in both themes; no change needed */
+
+/* ---------- Appearance picker (My Account) ---------- */
+.appearance{display:flex;flex-direction:column;gap:12px}
+.appearance .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.theme-modes{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:var(--pill,999px);padding:4px;gap:2px}
+.theme-modes button{border:0;background:transparent;border-radius:999px;padding:10px 0;font-weight:600;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;transition:background-color .16s ease,color .16s ease}
+.theme-modes button svg{width:16px;height:16px}
+.theme-modes button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.accents{display:flex;flex-wrap:wrap;gap:10px}
+.accents button{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;position:relative;background:var(--sw);transition:transform .14s ease;-webkit-tap-highlight-color:transparent}
+.accents button:active{transform:scale(.9)}
+.accents button[aria-pressed="true"]::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--sw)}
+.accents button[aria-pressed="true"]::before{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800}
