@@ -6,9 +6,9 @@
 
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0D1310; --surface:#161F1A; --soft:#1E2822; --soft2:#27322B; --pressed:#313D35; --hover:#1A241E;
-  --ink:#EDEFE9; --ink2:#CBD0C8; --muted:#8E968C; --line:#28322B; --line2:#1C251F;
-  --accent:#2F8D64; --accent-hi:#39A777; --accent-ink:#04120B; --accent-soft:#163026;
+  --bg:#0A0A0B; --surface:#171719; --soft:#202023; --soft2:#2A2A2E; --pressed:#343438; --hover:#1B1B1E;
+  --ink:#ECEDEF; --ink2:#C9CACE; --muted:#8C8D93; --line:#2A2A2E; --line2:#1D1D20;
+  --accent:#2F8D64; --accent-hi:#39A777; --accent-ink:#04120B; --accent-soft:#17251F;
   --in:#45C487; --out:#EF7257; --warn:#DBA04C; --cream:#F6F0DF;
 }
 
@@ -45,7 +45,7 @@
 :root[data-theme="dark"] .fl select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23EDEFE9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 
 @media (max-width:720px){
-  :root[data-theme="dark"] .tabs{background:rgba(13,19,16,.92);border-top-color:var(--line)}
+  :root[data-theme="dark"] .tabs{background:rgba(10,10,11,.92);border-top-color:var(--line)}
 }
 
 /* amounts-hidden blur reads fine in both themes; no change needed */
