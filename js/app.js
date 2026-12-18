@@ -118,7 +118,7 @@ const ICONS = {
   "k-other":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>'
 };
 const TYPE_EN = {income:"Income", expense:"Expense", transfer:"Transfer", exchange:"Exchange", debt:"Debt"};
-const SHEETS = ["entrySheet","acctSheet","personSheet","meSheet","catSheet","soaSheet"];
+const SHEETS = ["entrySheet","acctSheet","personSheet","meSheet","catSheet","soaSheet","reportSheet"];
 // Effect of a debt record on what a person owes you (+) or you owe them (−).
 function debtDelta(e){ const a=+e.amount||0; return {lent:a, repaid:a, borrowed:-a, collected:-a}[e.dir]||0; }
 // Cash effect on the account: lending and repaying take money out; borrowing and being repaid bring it in.
@@ -151,7 +151,10 @@ function shiftMonth(m,k){ const [y,mo]=m.split("-").map(Number); return ym(new D
 function dshort(s){ return new Date(s+"T00:00:00").toLocaleDateString(locale(),{day:"numeric",month:"short",year:"numeric"}); }
 function acctById(id){ return S.accounts.find(a=>a.id===id); }
 function acctName(id){ return acctById(id)?.name || t("deletedAccount"); }
-function sortedAccounts(){ return [...S.accounts].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)); }
+function favSet(){ try{ return new Set(JSON.parse(localStorage.getItem("ledger.fav")||"[]")); }catch(e){ return new Set(); } }
+function isFav(id){ return favSet().has(id); }
+function toggleFav(id){ const s=favSet(); s.has(id)?s.delete(id):s.add(id); try{ localStorage.setItem("ledger.fav",JSON.stringify([...s])); }catch(e){} }
+function sortedAccounts(){ const f=favSet(); return [...S.accounts].sort((a,b)=>(f.has(b.id)-f.has(a.id))||(a.createdAt||0)-(b.createdAt||0)); }
 function kindClass(k){
   k=(k||"").toLowerCase();
   if(k.startsWith("cash")) return "k-cash";
@@ -176,8 +179,9 @@ function walletCard(a,bal,mini){
     <button class="wc-hit" type="button" data-ledger="${esc(a.id)}" aria-label="${esc(a.name)}"></button>
     <div class="wc-top"><span class="wc-kind">${esc(kindLabel(a.kind))}</span><span class="wc-cur">${esc(a.currency)}</span></div>
     ${c==="k-bank"||c==="k-prepaid"?'<span class="wc-chip" aria-hidden="true"></span>':""}
-    <div class="wc-bot"><div class="wc-name">${bdi(a.name)}</div><div class="wc-bal ${b<0?"neg":""}">${fmt(b,a.currency)}</div></div>
-    ${mini?"":`<button class="wc-edit" type="button" data-editacct="${esc(a.id)}" aria-label="${esc(t("edit"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>`}
+    <div class="wc-bot"><div class="wc-name">${mini&&isFav(a.id)?'<span class="fav-star" aria-hidden="true">&#9829;</span> ':""}${bdi(a.name)}</div><div class="wc-bal ${b<0?"neg":""}">${fmt(b,a.currency)}</div></div>
+    ${mini?"":`<button class="wc-fav ${isFav(a.id)?"on":""}" type="button" data-fav="${esc(a.id)}" aria-label="Favourite account" aria-pressed="${isFav(a.id)}">${FX.heartSVG()}</button>
+    <button class="wc-edit" type="button" data-editacct="${esc(a.id)}" aria-label="${esc(t("edit"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>`}
   </div>`;
 }
 function icon(kind){ const c=kindClass(kind); return `<span class="ico ${c}" aria-hidden="true">${ICONS[c]}</span>`; }
@@ -227,7 +231,12 @@ const store = {
   async setPerson(id,data){ local("people",id,data); renderAll(); await remote(()=>must(sb.from("people").upsert(toRow(PPL_MAP,id,data)))); },
   async setCat(id,data){ local("cats",id,data); renderAll(); renderCatGrid(); await remote(()=>must(sb.from("categories").upsert(toRow(CAT_MAP,id,data)))); },
   async delCat(id){ S.cats=S.cats.filter(c=>c.id!==id); renderAll(); renderCatGrid(); await remote(()=>must(sb.from("categories").delete().eq("id",id))); },
-  async delPerson(id){ S.people=S.people.filter(p=>p.id!==id); renderAll(); await remote(()=>must(sb.from("people").delete().eq("id",id))); }
+  async delPerson(id){ S.people=S.people.filter(p=>p.id!==id); renderAll(); await remote(()=>must(sb.from("people").delete().eq("id",id))); },
+  async sendFeedback(message){
+    if(S.demo || !sb) return;
+    await must(sb.from("feedback").insert({ id:uid(), user_id:ME.id, email:ME.email, full_name:ME.full_name||"",
+      message, app_version:"v9", user_agent:(navigator.userAgent||"").slice(0,300), path:location.pathname, created_ms:Date.now() }));
+  }
 };
 function downloadFile(name, data, type){
   const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));
@@ -342,7 +351,7 @@ function renderAll(){
 /* overview */
 function renderOverview(){
   const bg=$("balGrid");
-  if(!S.accReady){ bg.innerHTML=`<div class="card bal"><span class="hint">${t("loading")}</span></div>`; return; }
+  if(!S.accReady){ bg.innerHTML=FX.skel.hero(); return; }
   renderOvDebts();
   const cs=currencies(), bal=balances();
   const hr=new Date().getHours();
@@ -383,7 +392,7 @@ function renderOverview(){
       return (keys.length>1?`<div class="bd-cur">${esc(c)}</div>`:"")+rows.map(([k,v])=>`<div class="bar" role="button" tabindex="0" data-cat="${esc(k)}" style="--c:${catColor(k)}"><span><i class="dot" aria-hidden="true"></i>${esc(catLabel(k))} <span class="hint" dir="ltr">${Math.round(v/tot*100)}%</span></span><span class="track"><span class="fill" style="width:${Math.max(2,v/max*100)}%"></span></span><span class="v">${fmt(v,c)}</span></div>`).join("");
     }).join("");
 
-  if(!S.entReady){ $("recent").innerHTML=`<div class="empty">${t("loading")}</div>`; return; }
+  if(!S.entReady){ $("recent").innerHTML=FX.skel.rows(5); return; }
   const rec=S.entries.slice(0,8);
   $("recent").innerHTML = rec.length ? rec.map(e=>`<div class="rrow" data-entry="${esc(e.id)}" tabindex="0" role="button">
       ${(e.type==="income"||e.type==="expense")&&!isOpening(e)?`<span class="txi txi-cat" style="--c:${catColor(e.category||"Other")}" aria-hidden="true">${CAT_ICON[e.category]||CAT_FALLBACK}</span>`:txIcon(e.type)}
@@ -458,7 +467,7 @@ function ledgerSection(acct){
 }
 function renderLedger(){
   const out=$("ledgerOut");
-  if(!S.accReady||!S.entReady){ out.innerHTML=`<div class="empty">${t("loadingLedger")}</div>`; return; }
+  if(!S.accReady||!S.entReady){ out.innerHTML=FX.skel.lines(5); return; }
   if(!S.accounts.length){ out.innerHTML=`<div class="empty">${t("addAcctForLedger")}</div>`; return; }
   const list = S.led.acct==="*" ? sortedAccounts() : [acctById(S.led.acct)||sortedAccounts()[0]];
   out.innerHTML = list.map(ledgerSection).join("");
@@ -467,7 +476,7 @@ function renderLedger(){
 /* accounts page */
 function renderAccountsPage(){
   const el=$("accPage");
-  if(!S.accReady){ el.innerHTML=`<div class="empty">${t("loading")}</div>`; return; }
+  if(!S.accReady){ el.innerHTML=`<div class="acc-grid">${FX.skel.cards(3)}</div>`; return; }
   const bal=balances(), cs=currencies();
   const card=a=>walletCard(a,bal,false);
   el.innerHTML = cs.map(c=>{
@@ -674,7 +683,7 @@ function openEntry(id){
   debtAcctPicked = e.type==="debt" && !!e.account;
   if(e.type==="debt"){ S.dir=e.dir; S.type="debt"; fillEntryAccounts(); fillPeople(); $("fAccount").value=e.account||""; $("fPerson").value=e.person; $("fPersonNew").hidden=true; if(e.currency) $("fCur").value=e.currency; $("fCat").value=""; }
   $("entryH").textContent=t("editEntry");
-  const d=$("delEntry"); d.hidden=false; d.classList.remove("confirm"); d.textContent=t("delete");
+  $("delEntry").hidden=false;
   setType(e.type);
   openSheet("entrySheet");
 }
@@ -730,9 +739,7 @@ $("entryForm").addEventListener("submit", async ev=>{
   }
   catch(e){ S.editId=wasEdit?id:null; setType(data.type); openSheet("entrySheet"); formErr(saveError(e)); }
 });
-$("delEntry").addEventListener("click", async ()=>{
-  const b=$("delEntry");
-  if(!b.classList.contains("confirm")){ b.classList.add("confirm"); b.textContent=t("tapAgain"); return; }
+FX.hold($("delEntry"), async ()=>{
   const id=S.editId;
   closeSheets(); toast(t("entryDeleted"));
   try{ await store.delEntry(id); renderAll(); }
@@ -777,7 +784,6 @@ function openAcct(id){
   $("aOpen").value=a?(a.opening||0):"";
   $("aSave").textContent=a?t("saveAccount"):t("createAccount");
   $("aDelete").hidden=!a; $("aLedger").hidden=!a;
-  $("aDelete").classList.remove("confirm"); $("aDelete").textContent=t("delete");
   openSheet("acctSheet");
   if(!a) setTimeout(()=>$("aName").focus(),30);
 }
@@ -800,12 +806,10 @@ $("acctForm").addEventListener("submit", async ev=>{
   try{ await store.setAccount(id,{name, kind:$("aKind").value, currency:cur, opening, createdAt:prev?.createdAt||Date.now()}); renderAll(); }
   catch(e){ S.editAcct=prev?id:null; openSheet("acctSheet"); acctErr(saveError(e)); }
 });
-$("aDelete").addEventListener("click", async ()=>{
+FX.hold($("aDelete"), async ()=>{
   const id=S.editAcct; if(!id) return;
   const n=S.entries.filter(e=>e.account===id||e.toAccount===id).length;
-  if(n) return acctErr(t("errHasEntries",n));
-  const b=$("aDelete");
-  if(!b.classList.contains("confirm")){ b.classList.add("confirm"); b.textContent=t("tapAgain"); return; }
+  if(n){ acctErr(t("errHasEntries",n)); return; }
   closeSheets(); toast(t("acctDeleted"));
   try{ await store.delAccount(id); renderAll(); }
   catch(e){ toast(saveError(e)); }
@@ -818,6 +822,7 @@ document.addEventListener("click",ev=>{
   const tab=el.closest(".tab"); if(tab) return setView(tab.dataset.view);
   const go=el.closest("[data-go]"); if(go) return setView(go.dataset.go);
   const le=el.closest("[data-ledger]"); if(le){ S.led.acct=le.dataset.ledger; return setView("ledger"); }
+  const fv=el.closest("[data-fav]"); if(fv){ toggleFav(fv.dataset.fav); const btn=fv; btn.classList.toggle("on"); btn.setAttribute("aria-pressed",btn.classList.contains("on")); toast(btn.classList.contains("on")?"Pinned to top":"Unpinned"); clearTimeout(window.__favT); window.__favT=setTimeout(()=>renderAll(),520); return; }
   const ea=el.closest("[data-editacct]"); if(ea) return openAcct(ea.dataset.editacct);
   const aa=el.closest("[data-addacct]"); if(aa) return openAcct(null);
   const en=el.closest("[data-entry]"); if(en) return openEntry(en.dataset.entry);
@@ -1006,7 +1011,7 @@ function sumBlock(o,cls){
   return k.length ? k.map(c=>`<span class="big ${cls}">${fmt(o[c],c)}</span>`).join("") : `<span class="big muted">—</span>`;
 }
 function renderOvDebts(){
-  const el=$("ovDebts"); if(!S.pplReady||!S.entReady){ el.innerHTML=`<div class="hint">${t("loading")}</div>`; return; }
+  const el=$("ovDebts"); if(!S.pplReady||!S.entReady){ el.innerHTML=FX.skel.rows(2); return; }
   const {owed,owe}=debtTotals(), k1=Object.keys(owed), k2=Object.keys(owe);
   el.innerHTML = (!k1.length && !k2.length) ? `<div class="hint">${esc(t("noDebts"))}</div>` :
     `<div class="debt-sum"><div><span class="lbl">${t("owedToYou")}</span>${k1.length?k1.map(c=>`<span class="v pos">${fmt(owed[c],c)}</span>`).join(""):`<span class="hint">—</span>`}</div>
@@ -1014,7 +1019,7 @@ function renderOvDebts(){
 }
 function renderPeople(){
   const el=$("pplOut");
-  if(!S.pplReady||!S.entReady){ el.innerHTML=`<div class="empty">${t("loading")}</div>`; return; }
+  if(!S.pplReady||!S.entReady){ el.innerHTML=FX.skel.rows(4); return; }
   const {owed,owe}=debtTotals();
   const top=`<div class="bal-grid"><div class="card bal"><span class="lbl">${t("owedToYou")}</span>${sumBlock(owed,"pos")}</div><div class="card bal"><span class="lbl">${t("youOweTotal")}</span>${sumBlock(owe,"neg")}</div></div>`;
   if(S.person && personById(S.person)){ el.innerHTML=top+personDetail(S.person); return; }
@@ -1239,7 +1244,7 @@ function openPerson(id){
   $("personH").textContent=p?t("editPerson"):t("newPerson");
   $("pName").value=p?.name||"";
   $("pSave").textContent=p?t("savePerson"):t("addPerson");
-  const d=$("pDelete"); d.hidden=!p; d.classList.remove("confirm"); d.textContent=t("delete");
+  $("pDelete").hidden=!p;
   openSheet("personSheet"); setTimeout(()=>$("pName").focus(),30);
 }
 $("personForm").addEventListener("submit", async ev=>{
@@ -1250,12 +1255,10 @@ $("personForm").addEventListener("submit", async ev=>{
   try{ await store.setPerson(id,{name, createdAt:prev?.createdAt||Date.now()}); renderAll(); }
   catch(e){ toast(saveError(e)); }
 });
-$("pDelete").addEventListener("click", async ()=>{
+FX.hold($("pDelete"), async ()=>{
   const id=S.editPerson; if(!id) return;
   const n=S.entries.filter(e=>e.type==="debt"&&e.person===id).length;
-  if(n) return personErr(t("errPersonHas",n));
-  const b=$("pDelete");
-  if(!b.classList.contains("confirm")){ b.classList.add("confirm"); b.textContent=t("tapAgain"); return; }
+  if(n){ personErr(t("errPersonHas",n)); return; }
   closeSheets(); if(S.person===id) S.person=null; toast(t("personDeleted"));
   try{ await store.delPerson(id); renderAll(); } catch(e){ toast(saveError(e)); }
 });
@@ -1315,7 +1318,7 @@ $("authForm").addEventListener("submit", async ev=>{
   if(!/^\S+@\S+\.\S+$/.test(email)) return authMsg(t("errEmail"));
   if(authMode!=="reset" && pass.length<6) return authMsg(t("errPass"));
   if(authMode==="up" && !name) return authMsg(t("errFull"));
-  const btn=$("authGo"); btn.disabled=true;
+  const btn=$("authGo"); FX.busy(btn,true);
   try{
     if(authMode==="in"){
       const {error}=await sb.auth.signInWithPassword({email,password:pass}); if(error) throw error;
@@ -1329,13 +1332,15 @@ $("authForm").addEventListener("submit", async ev=>{
   }catch(e){
     const m=e?.message||"";
     authMsg(/invalid login/i.test(m)?t("errLogin"):/already registered/i.test(m)?t("errExists"):/confirm/i.test(m)?t("errConfirm"):(m||t("errNet")));
-  } finally { btn.disabled=false; }
+  } finally { FX.busy(btn,false); }
 });
 function openMe(){
   if(!ME) return;
   $("meName").textContent=ME.full_name||ME.email; $("meEmail").textContent=ME.email;
   $("meAvatar").textContent=[...(ME.full_name||ME.email||"?").trim()][0].toUpperCase();
   $("meFull").value=ME.full_name||""; $("meAdmin").hidden=ME.role!=="admin";
+  try{ $("meHide").checked=localStorage.getItem("ledger.hide")==="1"; }catch(e){}
+  $("meShake").checked=FX.isShaking();
   openSheet("meSheet");
 }
 $("meBtn").addEventListener("click",openMe);
@@ -1345,6 +1350,41 @@ $("meSave").addEventListener("click",async ()=>{
   catch(e){ toast(saveError(e)); }
 });
 $("meOut").addEventListener("click",async ()=>{ closeSheets(); if(sb) await sb.auth.signOut(); else location.reload(); });
+
+/* ---------- hide amounts · shake-to-report · report sheet ---------- */
+try{ if(localStorage.getItem("ledger.hide")==="1") document.body.classList.add("amounts-hidden"); }catch(e){}
+$("meHide").addEventListener("change",e=>{
+  document.body.classList.toggle("amounts-hidden",e.target.checked);
+  try{ localStorage.setItem("ledger.hide",e.target.checked?"1":"0"); }catch(_){}
+});
+function openReport(){
+  if(!ME && !S.demo) return;
+  closeSheets();
+  $("reportText").value=""; $("reportErr").hidden=true;
+  $("reportMeta").textContent=`Ledger v9 · ${ME?ME.email:"demo"}`;
+  if(!reduceMotion()){ document.body.classList.add("fx-shake-flash"); setTimeout(()=>document.body.classList.remove("fx-shake-flash"),500); }
+  setTimeout(()=>{ openSheet("reportSheet"); setTimeout(()=>$("reportText").focus(),80); },70);
+}
+function reduceMotion(){ return window.matchMedia("(prefers-reduced-motion:reduce)").matches; }
+FX.setShakeHandler(openReport);
+$("meShake").addEventListener("change",async e=>{
+  if(e.target.checked){
+    const ok=await FX.enableShake(openReport);
+    e.target.checked=ok;
+    try{ localStorage.setItem("ledger.shake",ok?"1":"0"); }catch(_){}
+    if(!ok) toast("Couldn't turn on motion access");
+  } else { try{ localStorage.setItem("ledger.shake","0"); }catch(_){} }
+});
+$("meReport").addEventListener("click",openReport);
+$("reportSend").addEventListener("click",async ()=>{
+  const msg=$("reportText").value.trim(), err=$("reportErr"); err.hidden=true;
+  if(msg.length<3){ err.textContent="Please describe the problem."; err.hidden=false; return; }
+  const btn=$("reportSend"); FX.busy(btn,true);
+  try{ await store.sendFeedback(msg); FX.busy(btn,false,true); setTimeout(()=>{ closeSheets(); toast("Sent — thank you!"); },700); }
+  catch(x){ FX.busy(btn,false); err.textContent=saveError(x); err.hidden=false; }
+});
+// resume shake automatically where no permission is needed (Android)
+try{ if(localStorage.getItem("ledger.shake")==="1" && !FX.needsMotionPermission()) FX.enableShake(openReport); }catch(e){}
 function paintMe(){ const c=[...(ME?.full_name||ME?.email||"?").trim()][0]?.toUpperCase()||"?"; $("meBtn").textContent=c; $("meBtn").setAttribute("aria-label",ME?.full_name||ME?.email||""); }
 
 /* ---------- my categories ---------- */
@@ -1355,6 +1395,9 @@ function renderCatManager(){
   $("catMine").innerHTML = mine.length ? mine.map(c=>`<div class="cat-row"><span class="txi txi-cat" style="--c:${catColor(c.name)}" aria-hidden="true">${CAT_ICON[c.name]||CAT_FALLBACK}</span><span class="nm">${bdi(c.name)}</span><button class="btn small danger" type="button" data-delcat="${esc(c.id)}">${esc(t("delete"))}</button></div>`).join("")
     : `<div class="hint">${esc(t("noOwnCats"))}</div>`;
   $("catBuiltIn").innerHTML = CATS[catType].map(k=>`<span class="chip">${esc(catLabel(k))}</span>`).join("");
+  $("catMine").querySelectorAll("[data-delcat]").forEach(btn=>FX.hold(btn, async ()=>{
+    try{ await store.delCat(btn.dataset.delcat); renderCatManager(); toast(t("catDeleted")); }catch(x){ toast(saveError(x)); }
+  }));
 }
 function openCats(){ catType=S.type==="income"?"income":"expense"; $("catNew").value=""; $("catErr").hidden=true; renderCatManager(); openSheet("catSheet"); }
 $("meCats").addEventListener("click",openCats);
@@ -1367,11 +1410,6 @@ $("catForm").addEventListener("submit",async ev=>{
   $("catNew").value="";
   try{ await store.setCat(uid(),{type:catType,name:key,createdAt:Date.now()}); renderCatManager(); toast(t("catAdded")); }
   catch(e){ toast(saveError(e)); }
-});
-$("catMine").addEventListener("click",async e=>{
-  const b=e.target.closest("[data-delcat]"); if(!b) return;
-  if(!b.classList.contains("confirm")){ b.classList.add("confirm"); b.textContent=t("tapAgain"); return; }
-  try{ await store.delCat(b.dataset.delcat); renderCatManager(); toast(t("catDeleted")); }catch(x){ toast(saveError(x)); }
 });
 
 let bootedFor=null, pendingMsg="";

@@ -44,6 +44,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg><span>Users</span></button>
       <button class="tab" type="button" data-view="tx">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M4 14h16M10 4v16"/></svg><span>Transactions</span></button>
+      <button class="tab" type="button" data-view="feedback">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Feedback</span><span class="fb-badge" id="fbBadge" hidden>0</span></button>
     </nav>
     <a class="btn small" href="index.html">Open app</a>
     <button class="me-btn" type="button" id="outBtn" title="Sign out" aria-label="Sign out">?</button>
@@ -94,6 +96,14 @@
       <div class="tbl-wrap" id="txOut"></div>
       <div class="pager"><span class="hint" id="txCount"></span><span class="actions"><button class="btn small" type="button" id="txPrev">← Newer</button><button class="btn small" type="button" id="txNext">Older →</button></span></div>
     </div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section class="page" id="v-feedback" hidden>
+    <div class="page-h"><div><h2>Feedback</h2><div class="sub">Problem reports from inside the app (shake to report). Newest first.</div></div>
+      <div class="actions"><select id="fbFilter"><option value="">All</option><option value="new" selected>New only</option><option value="resolved">Resolved</option></select>
+        <button class="btn" type="button" id="fbRefresh">Refresh</button></div></div>
+    <div class="card"><div class="tbl-wrap" id="fbOut"></div></div>
   </section>
 </main>
 

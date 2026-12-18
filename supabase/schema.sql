@@ -298,3 +298,50 @@ grant select, insert, update, delete
   on public.profiles, public.accounts, public.people, public.entries, public.categories
   to authenticated;
 grant select on public.admin_entries, public.admin_users to authenticated;
+
+-- ===============================================================
+-- Feedback / "Report a problem" (shake-to-report). Idempotent.
+-- Users file reports; admins read and triage them.
+-- ===============================================================
+create table if not exists public.feedback (
+  id          text primary key,
+  user_id     uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  email       text,
+  full_name   text,
+  message     text not null,
+  app_version text,
+  user_agent  text,
+  path        text,
+  status      text not null default 'new' check (status in ('new','seen','resolved')),
+  created_ms  bigint not null default (extract(epoch from now())*1000)::bigint,
+  created_at  timestamptz not null default now()
+);
+create index if not exists feedback_status on public.feedback(status, created_at desc);
+create index if not exists feedback_user on public.feedback(user_id);
+
+alter table public.feedback drop constraint if exists feedback_msg_len;
+alter table public.feedback add  constraint feedback_msg_len check (char_length(message) between 1 and 2000);
+alter table public.feedback drop constraint if exists feedback_agent_len;
+alter table public.feedback add  constraint feedback_agent_len check (user_agent is null or char_length(user_agent) <= 400);
+
+drop trigger if exists feedback_quota on public.feedback;
+create trigger feedback_quota before insert on public.feedback
+  for each row execute function public.enforce_row_quota('300');
+
+alter table public.feedback enable row level security;
+drop policy if exists "fb insert own" on public.feedback;
+drop policy if exists "fb read"       on public.feedback;
+drop policy if exists "fb admin"      on public.feedback;
+create policy "fb insert own" on public.feedback for insert with check (user_id = auth.uid() and public.is_active());
+create policy "fb read"       on public.feedback for select using (user_id = auth.uid() or public.is_admin());
+create policy "fb admin"      on public.feedback for all    using (public.is_admin()) with check (public.is_admin());
+
+revoke all on public.feedback from anon;
+grant select, insert, update, delete on public.feedback to authenticated;  -- update/delete gated to admins by RLS
+
+-- Admin view with the reporter joined in (admin-only via is_admin()).
+create or replace view public.admin_feedback with (security_invoker = true) as
+  select f.*, p.email as reporter_email, p.full_name as reporter_name
+  from public.feedback f join public.profiles p on p.id = f.user_id
+  where public.is_admin();
+grant select on public.admin_feedback to authenticated;

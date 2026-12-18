@@ -1,0 +1,129 @@
+/* ============================================================
+   fx.css — micro-interactions layer for Ledger
+   Paired with js/fx.js. All effects respect prefers-reduced-motion.
+   ============================================================ */
+
+/* ---------- 1. Toggle squash ---------- */
+.fx-switch{display:inline-flex;align-items:center;gap:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fx-switch input{position:absolute;opacity:0;width:0;height:0}
+.fx-track{position:relative;width:52px;height:32px;border-radius:999px;background:var(--soft2,#E6E9F0);transition:background-color .22s ease;flex:none}
+.fx-knob{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.28);
+  transition:left .26s cubic-bezier(.5,1.6,.4,1),width .16s cubic-bezier(.5,1.8,.3,1),transform .16s ease}
+.fx-switch input:checked + .fx-track{background:var(--accent,#164E3B)}
+.fx-switch input:checked + .fx-track .fx-knob{left:24px}
+/* squash: the knob stretches horizontally mid-travel, then snaps round */
+.fx-switch:active .fx-knob{width:30px}
+.fx-switch input:checked:active + .fx-track .fx-knob{left:18px;width:30px}
+.fx-switch input:focus-visible + .fx-track{outline:2px solid var(--accent,#164E3B);outline-offset:2px}
+
+/* ---------- 2. Hold to confirm ---------- */
+.fx-hold{position:relative;overflow:hidden;touch-action:none}
+.fx-hold .fx-hold-fill{position:absolute;inset:0;background:var(--out,#C2412D);transform:scaleX(var(--fxp,0));transform-origin:left center;pointer-events:none}
+[dir="rtl"] .fx-hold .fx-hold-fill{transform-origin:right center}
+.fx-hold .fx-hold-label{position:relative;z-index:1;transition:color .1s ease}
+.fx-hold.fx-holding .fx-hold-label{color:#fff}
+
+/* ---------- 3. Magnetic button ---------- */
+.fx-mag{will-change:transform;transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.fx-mag.fx-mag-active{transition:transform .05s linear}
+@media (pointer:coarse){.fx-mag{transform:none!important}}
+
+/* ---------- 4. Pill glide ---------- */
+.seg,.modes,.ranges{position:relative}
+.fx-glide{position:absolute;z-index:0;border-radius:999px;background:var(--ink,#0B1220);
+  transition:transform .28s cubic-bezier(.5,1.3,.35,1),width .28s cubic-bezier(.5,1.3,.35,1),height .22s ease;pointer-events:none;top:0;left:0}
+.seg .fx-glide,.modes .fx-glide{border-radius:999px}
+.seg button,.modes button,.ranges button{position:relative;z-index:1;background:transparent!important}
+/* the active button's text sits above the gliding pill; keep its colour */
+.seg button[aria-pressed="true"],.modes button[aria-pressed="true"]{color:#fff!important}
+.ranges button[aria-pressed="true"]{color:#fff!important}
+.ranges .fx-glide{background:var(--accent,#164E3B)}
+.fx-glide.fx-glide-pop{animation:fxpop .28s cubic-bezier(.5,1.4,.35,1)}
+@keyframes fxpop{40%{transform:translateX(var(--gx,0)) scale(1.06,.9)}}
+
+/* ---------- 5. Skeleton handoff ---------- */
+.fx-skel{position:relative;overflow:hidden;background:var(--soft,#F1EEE7);border-radius:10px}
+.fx-skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:fxshimmer 1.25s ease-in-out infinite}
+.fx-skel-row{display:flex;align-items:center;gap:12px;padding:12px 2px}
+.fx-skel-dot{width:42px;height:42px;border-radius:50%;flex:none}
+.fx-skel-lines{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.fx-skel-line{height:12px}
+.fx-skel-hero{height:150px;border-radius:28px}
+.fx-skel-card{height:110px}
+.fx-fadein{animation:fxfade .36s ease}
+@keyframes fxshimmer{100%{transform:translateX(100%)}}
+@keyframes fxfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- 6. Button to progress (for primary/accent buttons: white spinner) ---------- */
+.fx-prog{color:transparent!important;position:relative;pointer-events:none}
+.fx-prog::before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.9);border-right-color:transparent;left:50%;top:50%;margin:-9px 0 0 -9px;animation:fxspin .7s linear infinite}
+.fx-prog::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:rgba(255,255,255,.5);transition:width .3s ease}
+.fx-done-tick{color:transparent!important;position:relative;pointer-events:none}
+.fx-done-tick::before{content:"";position:absolute;left:50%;top:50%;width:16px;height:9px;margin:-7px 0 0 -8px;
+  border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) scale(0);transform-origin:center;animation:fxtick .34s cubic-bezier(.3,1.5,.4,1) forwards}
+@keyframes fxspin{to{transform:rotate(360deg)}}
+@keyframes fxtick{to{transform:rotate(-45deg) scale(1)}}
+/* favourite heart: make room next to the card's type label */
+.wcard:has(.wc-fav) .wc-top{padding-inline-start:40px}
+
+/* ---------- 7. Origin-aware sheet reveal ---------- */
+.scrim.fx-origin{--ox:50%;--oy:50%}
+.scrim.fx-origin.in{animation:fxscrim .34s ease}
+@keyframes fxscrim{from{clip-path:circle(0% at var(--ox) var(--oy))}to{clip-path:circle(150% at var(--ox) var(--oy))}}
+.sheet.fx-from-origin{transform-origin:var(--sox,50%) var(--soy,100%)}
+
+/* ---------- 8. Search expand ---------- */
+.fx-search{position:relative;display:flex;align-items:center}
+.fx-search.fx-collapsed{width:44px}
+.fx-search input{transition:width .3s cubic-bezier(.4,1.1,.4,1),padding .3s ease,opacity .2s ease}
+.fx-search.fx-collapsed input{width:44px!important;padding-inline:0!important;opacity:0;cursor:pointer}
+.fx-search .fx-search-ico{position:absolute;inset-inline-start:0;top:0;height:100%;width:44px;display:grid;place-items:center;
+  pointer-events:none;color:var(--muted,#667085);transition:color .2s ease}
+.fx-search:not(.fx-collapsed) .fx-search-ico{inset-inline-start:0}
+.fx-search input{padding-inline-start:40px!important}
+.fx-search.fx-collapsed .fx-search-ico{pointer-events:auto;cursor:pointer}
+
+/* ---------- 9. Velocity tilt ---------- */
+.fx-tilt-item{transition:transform .5s cubic-bezier(.2,.9,.3,1);will-change:transform;transform-style:preserve-3d}
+
+/* ---------- 10. Liquid heart ---------- */
+.wc-fav{position:absolute;z-index:2;top:12px;inset-inline-start:12px;width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;
+  background:rgba(127,127,127,.22);color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .16s ease,transform .16s ease}
+.wc-fav:active{transform:scale(.88)}
+.wc-fav svg{width:17px;height:17px;overflow:visible}
+.wc-fav .fx-heart-fill{transition:none}
+.wc-fav.on{color:#FF5A7A}
+.wc-fav.on svg{animation:fxheartbeat .42s cubic-bezier(.3,1.5,.4,1)}
+.wc-fav .fx-heart-liquid{transform:translateY(20px);transition:transform .5s cubic-bezier(.4,1.1,.4,1)}
+.wc-fav.on .fx-heart-liquid{transform:translateY(0)}
+@keyframes fxheartbeat{30%{transform:scale(1.35)}55%{transform:scale(.9)}100%{transform:scale(1)}}
+.wcard.k-cash .wc-fav,.wcard.k-wallet .wc-fav{background:rgba(0,0,0,.08)}
+.fav-star{color:#FF5A7A;margin-inline-start:6px}
+
+/* ---------- shake-to-report ---------- */
+.fx-report-hint{font-size:13px;color:var(--muted,#667085)}
+#reportSheet textarea{width:100%;min-height:120px;background:var(--soft,#F1EEE7);border:1.5px solid transparent;border-radius:14px;
+  padding:12px 14px;font-size:16px;font-family:inherit;resize:vertical}
+#reportSheet textarea:focus{outline:none;border-color:var(--accent,#164E3B);background:#fff}
+.fx-shake-flash{animation:fxshakeflash .5s ease}
+@keyframes fxshakeflash{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+@media (prefers-reduced-motion:reduce){
+  .fx-knob,.fx-glide,.fx-mag,.fx-tilt-item,.fx-search input,.wc-fav .fx-heart-liquid,.wc-fav.on svg{transition:none!important;animation:none!important}
+  .fx-skel::after{animation:none}
+  .scrim.fx-origin.in{animation:none}
+  .fx-prog::before{animation-duration:1.4s}
+}
+
+/* ---------- Hide amounts (blur) ---------- */
+body.amounts-hidden .hero-num,
+body.amounts-hidden .wc-bal,
+body.amounts-hidden .money,
+body.amounts-hidden table.gl td.n,
+body.amounts-hidden .mstats td:not(:first-child),
+body.amounts-hidden .debt-sum .v,
+body.amounts-hidden .lsum .v,
+body.amounts-hidden .bal .big,
+body.amounts-hidden .rtile .n{filter:blur(8px);transition:filter .18s ease;user-select:none;-webkit-user-select:none}

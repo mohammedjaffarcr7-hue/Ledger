@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/fx.css">
 </head>
 <body>
 <!-- SIGN IN -->
@@ -227,7 +228,7 @@
         <div class="err" id="formErr" hidden></div>
         <div class="actions">
           <button class="btn primary" type="submit" id="saveBtn">Add expense</button>
-          <button class="btn danger" type="button" id="delEntry" hidden data-i18n="delete">Delete</button>
+          <button class="btn danger" type="button" id="delEntry" hidden>Delete</button>
         </div>
       </div>
     </form>
@@ -256,7 +257,7 @@
         <div class="actions">
           <button class="btn primary" type="submit" id="aSave">Create account</button>
           <button class="btn" type="button" id="aLedger" hidden data-i18n="viewLedger">View ledger</button>
-          <button class="btn danger" type="button" id="aDelete" hidden data-i18n="delete">Delete</button>
+          <button class="btn danger" type="button" id="aDelete" hidden>Delete</button>
         </div>
       </div>
     </form>
@@ -274,7 +275,7 @@
         <div class="err" id="personErr" hidden></div>
         <div class="actions">
           <button class="btn primary" type="submit" id="pSave">Add person</button>
-          <button class="btn danger" type="button" id="pDelete" hidden data-i18n="delete">Delete</button>
+          <button class="btn danger" type="button" id="pDelete" hidden>Delete</button>
         </div>
       </div>
     </form>
@@ -325,10 +326,26 @@
       <button class="btn" type="button" id="meChangePass" data-i18n="changePass">Change password</button></div>
     <div class="f full" id="meNewPassWrap" hidden><label for="meNewPass" data-i18n="newPass">New password</label>
       <div class="dq"><input id="meNewPass" type="password" autocomplete="new-password"><button class="btn primary" type="button" id="meNewPassBtn" data-i18n="setPass">Set password</button></div></div>
+    <label class="fx-switch" for="meHide"><input type="checkbox" id="meHide"><span class="fx-track"><span class="fx-knob"></span></span><span class="nm">Hide amounts</span></label>
+    <label class="fx-switch" for="meShake"><input type="checkbox" id="meShake"><span class="fx-track"><span class="fx-knob"></span></span><span><span class="nm">Shake to report a problem</span><br><span class="fx-report-hint">Shake your phone to send me an issue.</span></span></label>
     <button class="btn" type="button" id="meCats" data-i18n="manageCats">Manage categories</button>
+    <button class="btn" type="button" id="meReport">Report a problem</button>
     <a class="btn" id="meAdmin" href="admin.html" hidden data-i18n="backOffice">Open back office</a>
     <button class="btn danger" type="button" id="meOut" data-i18n="signOut">Sign out</button>
-    <p class="hint" style="margin:0;text-align:center">Ledger · v8</p>
+    <p class="hint" style="margin:0;text-align:center">Ledger · v9</p>
+  </div>
+</aside>
+
+<!-- REPORT A PROBLEM SHEET -->
+<aside class="sheet" id="reportSheet" hidden role="dialog" aria-modal="true" aria-labelledby="reportH">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-h"><h2 id="reportH">Report a problem</h2><button class="xbtn" type="button" data-close aria-label="Close">×</button></div>
+  <div class="sheet-b">
+    <p class="fx-report-hint" style="margin:0">Tell me what went wrong or what you'd like changed. It comes straight to me with your app version, so I can look into it.</p>
+    <textarea id="reportText" placeholder="What happened? What were you doing?" maxlength="2000"></textarea>
+    <div class="err" id="reportErr" hidden></div>
+    <div class="actions"><button class="btn primary" type="button" id="reportSend">Send to developer</button></div>
+    <p class="fx-report-hint" id="reportMeta" style="margin:0"></p>
   </div>
 </aside>
 
@@ -337,6 +354,7 @@
 
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
+<script src="js/fx.js"></script>
 <script src="js/app.js"></script>
 <script src="js/pwa.js"></script>
 </body>

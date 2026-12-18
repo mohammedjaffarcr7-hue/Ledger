@@ -61,9 +61,9 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheets(); });
 function setView(v){
   A.view=v;
   $$(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.view===v?"page":"false"));
-  ["dash","users","tx"].forEach(k=>$("v-"+k).hidden=k!==v);
+  ["dash","users","tx","feedback"].forEach(k=>$("v-"+k).hidden=k!==v);
   window.scrollTo({top:0});
-  if(v==="dash") loadDash(); if(v==="users") loadUsers(); if(v==="tx") loadTx();
+  if(v==="dash") loadDash(); if(v==="users") loadUsers(); if(v==="tx") loadTx(); if(v==="feedback") loadFeedback();
 }
 document.addEventListener("click",e=>{
   const t=e.target.closest(".tab"); if(t) return setView(t.dataset.view);
@@ -71,10 +71,52 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-refresh]")) return loadDash();
   const u=e.target.closest("[data-user]"); if(u) return openUser(u.dataset.user);
   const x=e.target.closest("[data-tx]"); if(x) return openTx(x.dataset.tx);
+  const fa=e.target.closest("[data-fb]"); if(fa) return feedbackAction(fa.dataset.fb, fa.dataset.id);
 });
+
+/* ---------- feedback inbox ---------- */
+async function loadFeedback(){
+  $("fbOut").innerHTML=`<div class="empty">Loading…</div>`;
+  const filt=$("fbFilter").value;
+  try{
+    let q=sb.from("admin_feedback").select("*").order("created_at",{ascending:false}).limit(500);
+    if(filt==="new") q=q.in("status",["new","seen"]); else if(filt==="resolved") q=q.eq("status","resolved");
+    const rows=await must(q);
+    await refreshFbBadge();
+    if(!rows.length){ $("fbOut").innerHTML=`<div class="empty">No reports${filt?" here":" yet"}.</div>`; return; }
+    $("fbOut").innerHTML=`<table class="gl" style="min-width:760px"><thead><tr><th>When</th><th>From</th><th>Message</th><th>App</th><th>Status</th><th></th></tr></thead><tbody>${
+      rows.map(f=>`<tr><td class="date">${esc(dtime(f.created_at))}</td>
+        <td><b>${esc(f.reporter_name||f.full_name||"—")}</b><span class="em">${esc(f.reporter_email||f.email||"")}</span></td>
+        <td class="rem" style="max-width:360px;white-space:pre-wrap">${esc(f.message)}</td>
+        <td>${esc(f.app_version||"")}</td>
+        <td><span class="pill ${f.status==="resolved"?"on":f.status==="new"?"admin":""}">${esc(f.status)}</span></td>
+        <td class="n"><span class="actions" style="justify-content:flex-end">${f.status==="resolved"
+          ?`<button class="btn small" type="button" data-fb="reopen" data-id="${esc(f.id)}">Reopen</button>`
+          :`<button class="btn small primary" type="button" data-fb="resolve" data-id="${esc(f.id)}">Resolve</button>`}
+          <button class="btn small danger" type="button" data-fb="delete" data-id="${esc(f.id)}">Delete</button></span></td></tr>`).join("")
+    }</tbody></table>`;
+  }catch(e){ $("fbOut").innerHTML=`<div class="empty err">${esc(errMsg(e))}</div>`; }
+}
+async function feedbackAction(action, id){
+  try{
+    if(action==="resolve") await must(sb.from("feedback").update({status:"resolved"}).eq("id",id));
+    else if(action==="reopen") await must(sb.from("feedback").update({status:"new"}).eq("id",id));
+    else if(action==="delete") await must(sb.from("feedback").delete().eq("id",id));
+    loadFeedback();
+  }catch(e){ toast(errMsg(e)); }
+}
+async function refreshFbBadge(){
+  try{
+    const {count}=await must(sb.from("feedback").select("id",{count:"exact",head:true}).eq("status","new"));
+    const b=$("fbBadge"); if(count>0){ b.textContent=count; b.hidden=false; } else b.hidden=true;
+  }catch(e){}
+}
+$("fbFilter").addEventListener("change",loadFeedback);
+$("fbRefresh").addEventListener("click",loadFeedback);
 
 /* ---------- dashboard ---------- */
 async function loadDash(){
+  refreshFbBadge();
   $("kpis").innerHTML=`<div class="rtile"><span class="hint">Loading…</span></div>`;
   try{
     const now=new Date(), m0=ymd(new Date(now.getFullYear(),now.getMonth(),1)), d30=new Date(Date.now()-30*864e5).toISOString();
