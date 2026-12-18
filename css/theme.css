@@ -9,8 +9,13 @@
   --bg:#0A0A0B; --surface:#171719; --soft:#202023; --soft2:#2A2A2E; --pressed:#343438; --hover:#1B1B1E;
   --ink:#ECEDEF; --ink2:#C9CACE; --muted:#8C8D93; --line:#2A2A2E; --line2:#1D1D20;
   --accent:#2F8D64; --accent-hi:#39A777; --accent-ink:#04120B; --accent-soft:#17251F;
-  --in:#45C487; --out:#EF7257; --warn:#DBA04C; --cream:#F6F0DF;
+  /* muted money colours, Slack-style: readable but not loud */
+  --in:#83B79B; --out:#CE9185; --warn:#CBA368; --cream:#F6F0DF;
 }
+/* keep the hero's own negative/net markers calm in dark too */
+:root[data-theme="dark"] .hero-num.neg{color:#E8B3A6}
+:root[data-theme="dark"] .hero-net.up{color:#9FD9BC}
+:root[data-theme="dark"] .hero-net.down{color:#E8B3A6}
 
 /* cards need a hairline in the dark so they separate from the canvas */
 :root[data-theme="dark"] .card,
